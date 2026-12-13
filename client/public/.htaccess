@@ -1,0 +1,37 @@
+RewriteEngine On
+
+RewriteCond %{HTTP_HOST} ^www\.drrahulsinha\.com$ [NC]
+RewriteRule ^ https://drrahulsinha.com%{REQUEST_URI} [R=301,L,NE]
+
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} ^drrahulsinha\.com$ [NC]
+RewriteRule ^ https://drrahulsinha.com%{REQUEST_URI} [R=301,L,NE]
+
+RewriteRule ^contact/?$ /#appointment [R=301,L,NE]
+RewriteRule ^laser-surgery/?$ /treatments/ [R=301,L,NE]
+RewriteRule ^hernia-surgeon-in-delhi/?$ /treatments/hernia-surgery/ [R=301,L,NE]
+RewriteRule ^appointment/?$ /#appointment [R=301,L,NE]
+RewriteRule ^service/hernia-treatment/?$ /treatments/hernia-surgery/ [R=301,L,NE]
+RewriteRule ^service/adrenal-surgery/?$ /treatments/ [R=301,L,NE]
+RewriteRule ^service/laparoscopic-surgery/?$ /treatments/laparoscopic-surgery/ [R=301,L,NE]
+RewriteRule ^blog-left-sidebar/?$ /articles/ [R=301,L,NE]
+RewriteRule ^bariatric-weight-loss-surgery-hospital-in-delhi/?$ /treatments/bariatric-surgery/ [R=301,L,NE]
+RewriteRule ^laparoscopic-surgery/?$ /treatments/laparoscopic-surgery/ [R=301,L,NE]
+RewriteRule ^best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi/?$ /treatments/gallbladder-care/ [R=301,L,NE]
+RewriteRule ^member/dr-shipra-srivastava/?$ /doctors/ [R=301,L,NE]
+RewriteRule ^member/dr-rahul-sinha/?$ /about-drrahul/ [R=301,L,NE]
+RewriteRule ^member/dr-nazim-ali-idrisi-mba-phd/?$ /doctors/ [R=301,L,NE]
+RewriteRule ^service/?$ /treatments/ [R=301,L,NE]
+RewriteRule ^service/weight-loss-surgery/?$ /treatments/bariatric-surgery/ [R=301,L,NE]
+RewriteRule ^service/gerd-treatment/?$ /gerd-treatment/ [R=301,L,NE]
+RewriteRule ^service/gallbladder-surgery/?$ /laparoscopic-cholecystectomy/ [R=301,L,NE]
+RewriteRule ^category/laproscopic-surgery/?$ /articles/ [R=301,L,NE]
+RewriteRule ^member/?$ /doctors/ [R=301,L,NE]
+RewriteRule ^types-of-hernia-surgery/?$ /types-of-hernia/ [R=301,L,NE]
+RewriteRule ^home/?$ / [R=301,L,NE]
+RewriteRule ^my-account/?$ / [R=301,L,NE]
+RewriteRule ^about/?$ /#about [R=301,L,NE]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
