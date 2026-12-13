@@ -1,12 +1,14 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { hash } from 'bcryptjs';
-import { SupabaseService } from '../common/supabase.service';
+import type { RowDataPacket } from 'mysql2';
+import { MySqlService } from '../common/mysql.service';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class AdminBootstrapService implements OnModuleInit {
   private readonly logger = new Logger(AdminBootstrapService.name);
 
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(private readonly database: MySqlService) {}
 
   async onModuleInit() {
     const email = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
@@ -18,29 +20,28 @@ export class AdminBootstrapService implements OnModuleInit {
       return;
     }
 
-    const client = this.supabase.getClient();
-    const { data: existing } = await client
-      .from('admin_users')
-      .select('id')
-      .eq('email', email)
-      .maybeSingle();
-
+    const [existing] = await this.database.query<(RowDataPacket & { id: string })[]>(
+      'SELECT id FROM admin_users WHERE email = ? LIMIT 1',
+      [email],
+    );
     if (existing) return;
 
     const passwordHash = await hash(password, 12);
-    const { error } = await client.from('admin_users').insert({
-      name,
-      email,
-      password_hash: passwordHash,
-      role: 'superadmin',
-      is_active: true,
-    });
-
-    if (error) {
-      this.logger.error(`Could not bootstrap superadmin: ${error.message}`);
+    try {
+      await this.database.execute(
+        `INSERT INTO admin_users (id, name, email, password_hash, role, is_active)
+         VALUES (?, ?, ?, ?, 'superadmin', TRUE)`,
+        [randomUUID(), name, email, passwordHash],
+      );
+    } catch (error) {
+      this.logger.error(`Could not bootstrap superadmin: ${this.errorMessage(error)}`);
       return;
     }
 
     this.logger.log(`Bootstrapped superadmin account for ${email}.`);
+  }
+
+  private errorMessage(error: unknown) {
+    return error instanceof Error ? error.message : 'Unknown database error';
   }
 }

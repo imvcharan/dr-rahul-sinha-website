@@ -4,35 +4,35 @@ import {
   Logger,
 } from '@nestjs/common';
 import { AppointmentDto } from './appointment.dto';
-import { SupabaseService } from '../common/supabase.service';
+import { MySqlService } from '../common/mysql.service';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class AppointmentsService {
   private readonly logger = new Logger(AppointmentsService.name);
 
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(private readonly database: MySqlService) {}
 
   async create(appointment: AppointmentDto) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('appointment_requests')
-      .insert({
-        name: appointment.name,
-        phone: appointment.phone,
-        service: appointment.service,
-        preferred_date: appointment.preferredDate ?? null,
-      })
-      .select('id')
-      .single();
-
-    if (error) {
-      this.logger.error(`Could not save appointment request: ${error.message}`);
+    const id = randomUUID();
+    try {
+      await this.database.execute(
+        `INSERT INTO appointment_requests (id, name, phone, service, preferred_date)
+         VALUES (?, ?, ?, ?, ?)`,
+        [id, appointment.name, appointment.phone, appointment.service, appointment.preferredDate ?? null],
+      );
+    } catch (error) {
+      this.logger.error(`Could not save appointment request: ${this.errorMessage(error)}`);
       throw new InternalServerErrorException('We could not save your request. Please call the clinic.');
     }
 
     return {
       message: 'Appointment request received.',
-      referenceId: data.id,
+      referenceId: id,
     };
+  }
+
+  private errorMessage(error: unknown) {
+    return error instanceof Error ? error.message : 'Unknown database error';
   }
 }

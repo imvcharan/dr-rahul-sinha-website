@@ -7,13 +7,13 @@ import { AdminController } from './admin/admin.controller';
 import { AdminAuthGuard } from './admin/admin-auth.guard';
 import { AdminAuthService } from './admin/admin-auth.service';
 import { AdminService } from './admin/admin.service';
-import { SupabaseService } from './common/supabase.service';
+import { MySqlService } from './common/mysql.service';
 
 @Module({
   controllers: [AppController, AppointmentsController, AdminController],
   providers: [
     AppointmentsService,
-    SupabaseService,
+    MySqlService,
     AdminBootstrapService,
     AdminAuthService,
     AdminAuthGuard,

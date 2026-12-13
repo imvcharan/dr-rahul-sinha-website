@@ -1,6 +1,6 @@
 # Dr. Rahul Sinha
 
-Responsive surgeon profile and appointment-request site built with React, Vite, NestJS, and Supabase Postgres.
+Responsive surgeon profile and appointment-request site built with React, Vite, NestJS, and Hostinger MySQL.
 
 The hero uses the Gastroliver video and poster URLs provided as the visual reference. The video is muted, loops, and pauses for visitors who prefer reduced motion.
 
@@ -19,7 +19,7 @@ The hero uses the Gastroliver video and poster URLs provided as the visual refer
    Copy-Item server\.env.example server\.env
    ```
 
-   Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `server/.env`. Apply `server/supabase/migrations/001_create_appointment_requests.sql` to the Supabase project.
+   Set the `MYSQL_*` variables in `server/.env`. Apply `server/mysql/migrations/001_create_database.sql` in Hostinger's phpMyAdmin or MySQL console. Configure `JWT_SECRET` and the `SUPERADMIN_*` variables before starting the API.
 4. Copy `client/.env.example` to `client/.env` if the API is not at `http://localhost:3000`.
 5. Start both apps:
 
@@ -45,12 +45,12 @@ Run `npm run generate:site-routes` to validate route coverage and regenerate `cl
 
 The client build also generates static page HTML for every indexed route. These files contain page-specific titles, descriptions, keywords, canonical URLs, Open Graph and Twitter metadata, and schema.org JSON-LD so social crawlers can read previews without executing JavaScript. SEO copy and keyword targets are maintained in `client/src/content/seo-pages.json`.
 
-Appointment requests continue to use NestJS and Supabase. The route/title index is version-controlled so browsing does not depend on database credentials; the old WordPress body archive remains available for an explicit content-review and approval pass.
+Appointment requests and the admin dashboard use NestJS with Hostinger MySQL. Apply `server/mysql/migrations/001_create_database.sql`, configure the `MYSQL_*` variables, and set the JWT and superadmin variables. The route/title index is version-controlled so browsing does not depend on database credentials; the old WordPress body archive remains available for an explicit content-review and approval pass.
 
-The Supabase service-role key is used only by the API and must never be added to client environment variables. Appointment requests are stored in a private table with row-level security enabled and no public policies.
+Database credentials are used only by the API and must never be added to client environment variables. Restrict the MySQL account to the application database and use TLS when Hostinger provides it.
 
 ## Superadmin dashboard
 
-The protected dashboard is available at `/admin`. Apply both Supabase migrations, configure `JWT_SECRET`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, and `SUPERADMIN_NAME`, then start the API. The bootstrap account is created once when the server starts.
+The protected dashboard is available at `/admin`. Apply the MySQL migration, configure `JWT_SECRET`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, and `SUPERADMIN_NAME`, then start the API. The bootstrap account is created once when the server starts.
 
-The dashboard includes appointment workflow management, SEO metadata, structured content blocks, administrator accounts, and audit logs. Authentication uses bcrypt password hashes, short-lived signed JWTs, server-side revocable sessions, and protected NestJS routes. Never expose `SUPABASE_SERVICE_ROLE_KEY` or `JWT_SECRET` through client environment variables.
+The dashboard includes appointment workflow management, SEO metadata, structured content blocks, administrator accounts, and audit logs. Authentication uses bcrypt password hashes, short-lived signed JWTs, server-side revocable sessions, and protected NestJS routes. Never expose `MYSQL_PASSWORD` or `JWT_SECRET` through client environment variables.

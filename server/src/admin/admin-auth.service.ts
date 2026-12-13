@@ -11,7 +11,8 @@ import {
   type JwtPayload,
   type SignOptions,
 } from 'jsonwebtoken';
-import { SupabaseService } from '../common/supabase.service';
+import type { RowDataPacket } from 'mysql2';
+import { MySqlService } from '../common/mysql.service';
 import { LoginDto } from './admin.dto';
 import type { AdminUser, AuthenticatedAdmin } from './admin.types';
 
@@ -21,17 +22,18 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 export class AdminAuthService {
   private readonly logger = new Logger(AdminAuthService.name);
 
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(private readonly database: MySqlService) {}
 
   async login(dto: LoginDto) {
-    const client = this.supabase.getClient();
-    const { data: user, error } = await client
-      .from('admin_users')
-      .select('id,name,email,password_hash,role,is_active,last_login_at,created_at')
-      .eq('email', dto.email)
-      .maybeSingle();
+    const [user] = await this.database.query<
+      (AdminUser & { password_hash: string } & RowDataPacket)[]
+    >(
+      `SELECT id, name, email, password_hash, role, is_active, last_login_at, created_at
+       FROM admin_users WHERE email = ? LIMIT 1`,
+      [dto.email],
+    );
 
-    if (error || !user || !user.is_active || !(await compare(dto.password, user.password_hash))) {
+    if (!user || !user.is_active || !(await compare(dto.password, user.password_hash))) {
       throw new UnauthorizedException('Invalid email or password.');
     }
 
@@ -46,21 +48,21 @@ export class AdminAuthService {
       { expiresIn: (process.env.JWT_EXPIRES_IN ?? '8h') as SignOptions['expiresIn'] },
     );
 
-    const { error: sessionError } = await client.from('admin_sessions').insert({
-      id: sessionId,
-      admin_user_id: user.id,
-      token_hash: tokenHash(token),
-      expires_at: expiresAt.toISOString(),
-    });
-    if (sessionError) {
-      this.logger.error(`Could not create admin session: ${sessionError.message}`);
+    try {
+      await this.database.execute(
+        `INSERT INTO admin_sessions (id, admin_user_id, token_hash, expires_at)
+         VALUES (?, ?, ?, ?)`,
+        [sessionId, user.id, tokenHash(token), expiresAt],
+      );
+    } catch (error) {
+      this.logger.error(`Could not create admin session: ${this.errorMessage(error)}`);
       throw new UnauthorizedException('Could not create a secure session.');
     }
 
-    await client
-      .from('admin_users')
-      .update({ last_login_at: new Date().toISOString() })
-      .eq('id', user.id);
+    await this.database.execute(
+      'UPDATE admin_users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [user.id],
+    );
 
     return {
       accessToken: token,
@@ -84,26 +86,26 @@ export class AdminAuthService {
       throw new UnauthorizedException('Invalid session.');
     }
 
-    const client = this.supabase.getClient();
-    const [{ data: user, error }, { data: session, error: sessionError }] = await Promise.all([
-      client
-        .from('admin_users')
-        .select('id,name,email,role,is_active,last_login_at,created_at')
-        .eq('id', payload.sub)
-        .maybeSingle(),
-      client
-        .from('admin_sessions')
-        .select('id,expires_at,revoked_at')
-        .eq('id', payload.sessionId)
-        .eq('token_hash', tokenHash(token))
-        .maybeSingle(),
+    const [userRows, sessionRows] = await Promise.all([
+      this.database.query<(AdminUser & RowDataPacket)[]>(
+        `SELECT id, name, email, role, is_active, last_login_at, created_at
+         FROM admin_users WHERE id = ? LIMIT 1`,
+        [payload.sub],
+      ),
+      this.database.query<
+        (RowDataPacket & { id: string; expires_at: string; revoked_at: string | null })[]
+      >(
+        `SELECT id, expires_at, revoked_at FROM admin_sessions
+         WHERE id = ? AND token_hash = ? LIMIT 1`,
+        [payload.sessionId, tokenHash(token)],
+      ),
     ]);
+    const user = userRows[0];
+    const session = sessionRows[0];
 
     if (
-      error ||
-      sessionError ||
       !user ||
-      !user.is_active ||
+      !Boolean(user.is_active) ||
       !session ||
       session.revoked_at ||
       new Date(session.expires_at).getTime() <= Date.now()
@@ -121,11 +123,10 @@ export class AdminAuthService {
   }
 
   async logout(admin: AuthenticatedAdmin) {
-    await this.supabase
-      .getClient()
-      .from('admin_sessions')
-      .update({ revoked_at: new Date().toISOString() })
-      .eq('id', admin.sessionId);
+    await this.database.execute(
+      'UPDATE admin_sessions SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [admin.sessionId],
+    );
   }
 
   async hashPassword(password: string) {
@@ -150,5 +151,9 @@ export class AdminAuthService {
     if (!match) return 8 * 60 * 60 * 1000;
     const multipliers = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
     return Number(match[1]) * multipliers[match[2] as keyof typeof multipliers];
+  }
+
+  private errorMessage(error: unknown) {
+    return error instanceof Error ? error.message : 'Unknown database error';
   }
 }
