@@ -23,6 +23,21 @@ const legacyTreatmentContentBySlug = new Map(
   wordpressContent.pages.map((page) => [page.slug, page.content]),
 );
 
+const legacyPromotionalLeadBlockCounts: Record<string, number> = {
+  'best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi': 3,
+  'zsr-circumcision-surgery': 2,
+  'piles-surgery-and-there-treatment': 3,
+  'anal-fistula-treatment': 1,
+  'bariatric-procedure': 2,
+  'laparoscopic-cholecystectomy': 1,
+  'laparoscopic-appendectomy': 2,
+  'hernia-surgeon-in-delhi': 1,
+  'bariatric-weight-loss-surgery-hospital-in-delhi': 1,
+  'laparoscopic-surgery': 2,
+};
+
+const smallDoctorPortraitSource = /(?:^|\/)Dr-Rahul-Sinha--(?:150x150|300x300)\.jpg(?:[?#].*)?$/i;
+
 const legacyContentTags = new Set([
   'abbr',
   'a',
@@ -176,13 +191,49 @@ function renderLegacyContentNode(
   return createElement(tag, props, ...children);
 }
 
-function parseLegacyTreatmentContent(content: string) {
+function removeSmallDoctorPortraits(parsed: Document) {
+  for (const image of Array.from(parsed.body.querySelectorAll('img'))) {
+    const source = image.getAttribute('src') ?? '';
+    const alt = (image.getAttribute('alt') ?? '').trim();
+    if (!smallDoctorPortraitSource.test(source) && !/^Dr\.?\s+Rahul\s+Sinha$/i.test(alt)) continue;
+
+    let parent = image.parentElement;
+    image.remove();
+    while (parent && parent !== parsed.body && !(parent.textContent ?? '').trim() && !parent.querySelector('img')) {
+      const outer = parent.parentElement;
+      parent.remove();
+      parent = outer;
+    }
+  }
+}
+
+function parseLegacyTreatmentContent(content: string, slug: string) {
   const normalizedContent = content.replace(/\[elementor-template\b[^\]]*\]/gi, '');
-  return new DOMParser().parseFromString(normalizedContent, 'text/html');
+  const parsed = new DOMParser().parseFromString(normalizedContent, 'text/html');
+  removeSmallDoctorPortraits(parsed);
+  let remaining = legacyPromotionalLeadBlockCounts[slug] ?? 0;
+
+  for (const element of Array.from(parsed.body.children)) {
+    if (!remaining) break;
+    if (!(element.textContent ?? '').trim()) continue;
+
+    const images = Array.from(element.querySelectorAll('img'));
+    if (images.length) {
+      const imageOnlyParagraph = parsed.createElement('p');
+      images.forEach((image) => imageOnlyParagraph.append(image.cloneNode(true)));
+      element.replaceWith(imageOnlyParagraph);
+    } else {
+      element.remove();
+    }
+
+    remaining -= 1;
+  }
+
+  return parsed;
 }
 
 function renderLegacyTreatmentContent(content: string, slug: string) {
-  const parsed = parseLegacyTreatmentContent(content);
+  const parsed = parseLegacyTreatmentContent(content, slug);
   const { headingIds, sections } = collectLegacySectionHeadings(parsed);
   const fallbackImage = getLegacyTreatmentImage(slug);
   const nodes = Array.from(parsed.body.childNodes)
@@ -194,7 +245,7 @@ function renderLegacyTreatmentContent(content: string, slug: string) {
 export function getLegacyTreatmentSections(entry: WordPressContentEntry) {
   const content = legacyTreatmentContentBySlug.get(entry.slug) ?? '';
   if (!content) return [];
-  return collectLegacySectionHeadings(parseLegacyTreatmentContent(content)).sections;
+  return collectLegacySectionHeadings(parseLegacyTreatmentContent(content, entry.slug)).sections;
 }
 
 export function LegacyContentBody({ entry }: { entry: WordPressContentEntry }) {
