@@ -1061,17 +1061,6 @@
   transform: scale(1.035);
 }
 
-.treatment-directory-image > span {
-  position: absolute;
-  z-index: 1;
-  right: 14px;
-  bottom: 13px;
-  color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.13em;
-}
-
 .treatment-directory-card-copy {
   padding: 20px 22px 21px;
 }
@@ -1142,15 +1131,8 @@
   gap: 26px;
 }
 
-.treatment-directory-steps article > span {
-  color: #078b7b;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
 .treatment-directory-steps h2 {
-  margin: 12px 0 0;
+  margin: 0;
   color: #173c3b;
   font-family: 'Manrope', sans-serif;
   font-size: 17px;
@@ -1164,30 +1146,21 @@
   line-height: 1.7;
 }
 
-.archived-treatment-topics {
-  margin-top: 25px;
+.treatment-topic-library {
+  margin-top: 60px;
+  padding-top: 34px;
   border-top: 1px solid #e0e8e1;
-  border-bottom: 1px solid #e0e8e1;
 }
 
-.archived-treatment-topics > summary {
-  min-height: 58px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #315d54;
-  cursor: pointer;
-  font-size: 11px;
-  font-weight: 750;
-  list-style: none;
+.treatment-topic-library .treatment-specialties-heading {
+  margin-bottom: 22px;
 }
 
-.archived-treatment-topics > summary::-webkit-details-marker {
-  display: none;
-}
-
-.archived-treatment-topics[open] > .legacy-topic-groups {
-  padding: 0 0 26px;
+.treatment-topic-library .treatment-specialties-heading p {
+  margin: 8px 0 0;
+  color: #718078;
+  font-size: 12px;
+  line-height: 1.65;
 }
 
 .treatment-directory-specialties {
@@ -1229,15 +1202,6 @@
   align-items: flex-start;
   background: linear-gradient(135deg, #f3f8f4, #fff 75%);
   scroll-margin-top: 120px;
-}
-
-.treatment-specialty-index {
-  margin-bottom: 10px;
-  display: block;
-  color: #8ca398;
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
 }
 
 .treatment-specialty-panel h3 {

@@ -1,4 +1,12 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  type Dispatch,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowDown,
   ArrowRight,
@@ -23,15 +31,23 @@ import {
 } from 'lucide-react';
 import {
   ArticleDirectoryPage,
-  MigratedContentPage,
+  LegacyContentBody,
+  LegacyBlogPostPage,
+  LegacyPage,
+  LegacyTreatmentPage,
   TreatmentDirectoryPage,
+  TreatmentPageSidebar,
 } from './content/LegacyContent';
 import {
   legacyArticles,
   legacyArticlesByPath,
+  legacyPagesBySlug,
   legacyPagesByPath,
-  legacyRedirects,
+  getLegacyTreatmentImage,
+  isLegacyTreatment,
+  legacyRoutesByPath,
   normalizeSitePath,
+  type WordPressContentEntry,
 } from './content/siteContent';
 import {
   isMainPageSlug,
@@ -43,64 +59,105 @@ import AdminApp from './AdminApp';
 
 const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api';
 
+type AppointmentFormValues = {
+  name: string;
+  phone: string;
+  service: string;
+  preferredDate: string;
+};
+
+type AppointmentStatus = { type: 'success' | 'error'; text: string };
+
+const appointmentServices = [
+  'Hernia surgery',
+  'Gallbladder care',
+  'Laparoscopic surgery',
+  'Bariatric surgery',
+  'Proctology',
+  'Other procedures',
+  'General consultation',
+];
+
+function getLocalDateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 const services = [
   {
-    number: '01',
     title: 'Hernia surgery',
     slug: 'hernia-surgery',
+    publicPath: '/hernia-surgery/',
     category: 'HERNIA CARE',
     image: '/images/treatments/hernia-surgery.jpg',
     description:
-      'Discuss inguinal and ventral hernia surgery in Delhi, including laparoscopic and open approaches.',
-    procedures: ['Inguinal hernia: laparoscopic or open', 'Ventral hernia: laparoscopic or open'],
+      'Discuss inguinal, umbilical and ventral hernia care in Delhi, including laparoscopic and open approaches.',
+    procedures: [
+      'Inguinal hernia repair',
+      'Umbilical and ventral hernia repair',
+      'Laparoscopic or open approach',
+    ],
     overview:
-      'Discuss inguinal or ventral hernia concerns with a hernia surgeon in Delhi, including previous assessments and whether laparoscopic or open surgery may be considered. Recommendations follow an individual clinical assessment.',
+      'A hernia is the bulging of tissue or an internal organ through a weakened area. Dr. Rahul Sinha discusses the symptoms, previous assessments and whether laparoscopic or open hernia repair may be appropriate after an individual clinical assessment.',
     icon: ShieldCheck,
   },
   {
-    number: '02',
     title: 'Gallbladder care',
     slug: 'gallbladder-care',
+    publicPath: '/gallbladder-care/',
     category: 'GALLBLADDER CARE',
     image: '/images/treatments/gallbladder-care.jpg',
     description:
-      'Discuss gallbladder assessment and laparoscopic cholecystectomy options in Delhi.',
-    procedures: ['Laparoscopic cholecystectomy'],
+      'Discuss gallbladder stone symptoms, laparoscopic cholecystectomy and recovery planning in Delhi.',
+    procedures: [
+      'Gallbladder stone assessment',
+      'Laparoscopic cholecystectomy',
+      'Post-surgery diet and recovery guidance',
+    ],
     overview:
-      'A consultation with a gallbladder surgeon in Delhi is an opportunity to discuss symptoms and whether laparoscopic cholecystectomy may be considered for your situation.',
+      'Gallbladder stones can cause abdominal pain, nausea or infection. A consultation can clarify the diagnosis and whether laparoscopic (keyhole) gallbladder removal or another treatment may be appropriate for your condition.',
     icon: HeartHandshake,
   },
   {
-    number: '03',
     title: 'Laparoscopic surgery',
     slug: 'laparoscopic-surgery',
+    publicPath: '/laparoscopic-care/',
     category: 'MINIMALLY INVASIVE CARE',
     image: '/images/treatments/laparoscopic-surgery.jpg',
     description:
-      'Discuss laparoscopic appendicectomy and other abdominal surgeries in Delhi, including open and laparoscopic approaches.',
-    procedures: ['Laparoscopic appendicectomy', 'Other abdominal surgeries: laparoscopic or open'],
+      'Discuss appendicectomy and minimally invasive abdominal surgery options in Delhi.',
+    procedures: [
+      'Laparoscopic appendicectomy',
+      'Adrenal gland surgery',
+      'Open or laparoscopic abdominal surgery',
+    ],
     overview:
-      'Discuss laparoscopic appendicectomy and other abdominal surgery options in Delhi, including open and laparoscopic approaches. The appropriate approach depends on individual clinical assessment.',
+      'Laparoscopic surgery uses small incisions and a camera to perform selected abdominal procedures. Dr. Rahul Sinha discusses appendicectomy, adrenal gland surgery and other suitable operations, with the approach chosen through individual clinical assessment.',
     icon: Stethoscope,
   },
   {
-    number: '04',
     title: 'Bariatric surgery',
     slug: 'bariatric-surgery',
+    publicPath: '/bariatric-surgery/',
     category: 'WEIGHT CARE',
     image: '/images/treatments/bariatric-surgery.jpg',
     description:
-      'Thoughtful bariatric surgery evaluation and ongoing support for people exploring weight-loss surgery in Delhi.',
-    procedures: ['Weight-care assessment', 'Surgical options', 'Ongoing support'],
+      'Discuss weight-loss surgery options, eligibility and ongoing support in Delhi.',
+    procedures: [
+      'BMI and health-risk assessment',
+      'Gastric sleeve or bypass discussion',
+      'Dietary and follow-up planning',
+    ],
     overview:
-      'Explore bariatric surgery options with a weight-loss surgery specialist in Delhi through an individual evaluation and ongoing support.',
+      'Bariatric surgery is an option for selected people with significant obesity when supervised weight-management measures have not achieved sufficient improvement. Eligibility, expected benefits, risks and long-term lifestyle support are reviewed through an individual assessment.',
     icon: BadgeCheck,
   },
 ];
 
 const additionalTreatmentAreas = [
   {
-    number: '05',
     title: 'Proctology',
     slug: 'proctology',
     sectionId: 'proctology',
@@ -111,7 +168,6 @@ const additionalTreatmentAreas = [
     procedures: ['Stapler hemorrhoidectomy', 'Laser piles, fistula and fissure procedures'],
   },
   {
-    number: '06',
     title: 'Other procedures',
     slug: 'other-procedures',
     sectionId: 'other-procedures',
@@ -126,7 +182,7 @@ const additionalTreatmentAreas = [
 const treatmentCarouselItems = [
   ...services.map((service) => ({
     ...service,
-    href: `/treatments/${service.slug}/`,
+    href: service.publicPath,
   })),
   ...additionalTreatmentAreas.map((area) => ({
     ...area,
@@ -183,6 +239,13 @@ const experience = [
   { value: '2', label: 'Max Healthcare locations' },
 ];
 
+const treatmentArchiveSlugs: Record<string, string> = {
+  'hernia-surgery': 'hernia-surgeon-in-delhi',
+  'gallbladder-care': 'best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi',
+  'laparoscopic-surgery': 'laparoscopic-surgery',
+  'bariatric-surgery': 'bariatric-weight-loss-surgery-hospital-in-delhi',
+};
+
 const patientStories = [
   {
     quote:
@@ -235,7 +298,7 @@ const patientGuideFaqs = [
   },
 ];
 
-type NavigationMenuKey = 'about' | 'treatment';
+type NavigationMenuKey = 'about' | 'treatment' | 'laser' | 'hernia' | 'gallbladder';
 
 type NavigationMenuItem = {
   title: string;
@@ -256,8 +319,11 @@ type NavigationMenuContent = {
 };
 
 const navigationMenuLinks: { key: NavigationMenuKey; label: string }[] = [
-  { key: 'about', label: 'About' },
-  { key: 'treatment', label: 'Treatments' },
+  { key: 'about', label: 'About Us' },
+  { key: 'treatment', label: 'Treatment' },
+  { key: 'laser', label: 'Laser Surgery' },
+  { key: 'hernia', label: 'Hernia' },
+  { key: 'gallbladder', label: 'Gallbladder' },
 ];
 
 const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
@@ -287,7 +353,7 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
           { title: 'How care works', description: 'What to expect during a consultation', href: '/#approach' },
           { title: 'Patient guide', description: 'Prepare for a visit with the clinic', href: '/#patient-guide' },
           { title: 'Patient stories', description: 'Experiences shared by patients', href: '/#stories' },
-          { title: 'Book a visit', description: 'Request an appointment with the clinic', href: '/#appointment' },
+          { title: 'Book a visit', description: 'Request an appointment with the clinic', href: '/appointment/' },
         ],
       },
     ],
@@ -300,21 +366,21 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
       {
         title: 'Hernia surgery',
         items: [
-          { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/treatments/hernia-surgery/' },
-          { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/treatments/hernia-surgery/' },
+          { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/' },
+          { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/' },
         ],
       },
       {
         title: 'Gallbladder care',
         items: [
-          { title: 'Laparoscopic cholecystectomy', description: 'Gallbladder surgery', href: '/treatments/gallbladder-care/' },
+          { title: 'Laparoscopic cholecystectomy', description: 'Gallbladder surgery', href: '/gallbladder-care/' },
         ],
       },
       {
         title: 'Abdominal surgery',
         items: [
-          { title: 'Laparoscopic appendicectomy', description: 'Appendix surgery', href: '/treatments/laparoscopic-surgery/' },
-          { title: 'Other abdominal surgeries', description: 'Laparoscopic and open approaches', href: '/treatments/laparoscopic-surgery/' },
+          { title: 'Laparoscopic appendicectomy', description: 'Appendix surgery', href: '/laparoscopic-care/' },
+          { title: 'Other abdominal surgeries', description: 'Laparoscopic and open approaches', href: '/laparoscopic-care/' },
         ],
       },
       {
@@ -323,7 +389,54 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
           { title: 'Proctology', description: 'Stapler hemorrhoidectomy; laser piles, fistula and fissure procedures', href: '/treatments/#proctology' },
           { title: 'Stapler circumcision', description: 'Circumcision surgery', href: '/treatments/#other-procedures' },
           { title: 'Breast surgeries', description: 'Discuss with the clinic', href: '/treatments/#other-procedures' },
-          { title: 'Bariatric surgery', description: 'Evaluation and ongoing support', href: '/treatments/bariatric-surgery/' },
+          { title: 'Bariatric surgery', description: 'Evaluation and ongoing support', href: '/bariatric-surgery/' },
+        ],
+      },
+    ],
+  },
+  laser: {
+    title: 'Laser surgery',
+    description: 'Explore treatment information and related procedure topics.',
+    note: 'Discuss treatment questions and service availability with the clinic.',
+    groups: [
+      {
+        title: 'Laser procedures',
+        items: [
+          { title: 'Laser surgery overview', description: 'Treatment directory and current areas of care', href: '/laser-surgery/' },
+          { title: 'Piles surgery', description: 'Read about piles treatment options', href: '/piles-surgery-and-there-treatment/' },
+          { title: 'Anal fistula treatment', description: 'Explore anal fistula treatment information', href: '/anal-fistula-treatment/' },
+          { title: 'Pilonidal sinus surgery', description: 'Explore pilonidal sinus treatment information', href: '/pilonidal-sinus-laser-surgery/' },
+          { title: 'Circumcision surgery', description: 'Read about circumcision procedures', href: '/zsr-circumcision-surgery/' },
+        ],
+      },
+    ],
+  },
+  hernia: {
+    title: 'Hernia care',
+    description: 'Explore hernia surgery and the related pages from the previous site.',
+    note: 'Treatment decisions follow an individual consultation and clinical assessment.',
+    groups: [
+      {
+        title: 'Hernia information',
+        items: [
+          { title: 'Hernia surgery', description: 'Current consultation information', href: '/hernia-surgeon-in-delhi/' },
+          { title: 'Types of hernia', description: 'Explore common hernia topics', href: '/types-of-hernia/' },
+          { title: 'Surgery instructions', description: 'Review preparation and recovery information', href: '/pre-and-post-surgery-instructions-of-hernia-surgery/' },
+          { title: 'Hernia surgery costs', description: 'Discuss current pricing with the clinic', href: '/hernia-surgery-costs-in-delhi/' },
+        ],
+      },
+    ],
+  },
+  gallbladder: {
+    title: 'Gallbladder care',
+    description: 'Explore gallbladder surgery information and related procedures.',
+    note: 'Treatment decisions follow an individual consultation and clinical assessment.',
+    groups: [
+      {
+        title: 'Gallbladder procedures',
+        items: [
+          { title: 'Gallbladder surgery', description: 'Consultation information for gallbladder care', href: '/best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi/' },
+          { title: 'Laparoscopic cholecystectomy', description: 'Read about the gallbladder procedure', href: '/laparoscopic-cholecystectomy/' },
         ],
       },
     ],
@@ -332,27 +445,46 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
 
 function PublicSite() {
   const currentPath = normalizeSitePath(window.location.pathname);
-  const activeTreatment = services.find((service) => `/treatments/${service.slug}` === currentPath) ?? null;
-  const legacyRedirectTarget = legacyRedirects[currentPath] ?? null;
-  const legacyContent = legacyPagesByPath.get(currentPath) ?? legacyArticlesByPath.get(currentPath) ?? null;
+  const legacyRoute = legacyRoutesByPath.get(currentPath) ?? null;
+  const legacyTargetPath = normalizeSitePath(
+    legacyRoute?.targetPath.split('#')[0] ?? currentPath,
+  );
+  const legacyContent = legacyPagesByPath.get(currentPath)
+    ?? legacyArticlesByPath.get(currentPath)
+    ?? legacyPagesByPath.get(legacyTargetPath)
+    ?? legacyArticlesByPath.get(legacyTargetPath)
+    ?? null;
+  const activeTreatment = services.find(
+    (service) => normalizeSitePath(service.publicPath) === currentPath
+      || normalizeSitePath(service.publicPath) === legacyTargetPath,
+  ) ?? null;
+  const canonicalArchiveEntry = activeTreatment
+    ? legacyPagesBySlug.get(treatmentArchiveSlugs[activeTreatment.slug]) ?? null
+    : null;
+  const treatmentArchiveEntry =
+    legacyContent?.type === 'page' ? legacyContent : canonicalArchiveEntry;
   const mainPageSlug = legacyContent && isMainPageSlug(legacyContent.slug) ? legacyContent.slug : null;
   const mainPage = mainPageSlug ? mainPages[mainPageSlug] : null;
-  const isTreatmentDirectory = currentPath === '/treatments';
-  const isArticleDirectory = currentPath === '/articles';
-  const isNotFound = !legacyRedirectTarget
+  const isTreatmentDirectory = currentPath === '/treatments' || legacyTargetPath === '/treatments';
+  const isArticleDirectory = currentPath === '/articles' || legacyTargetPath === '/articles';
+  const isAppointmentPage = currentPath === '/appointment' || legacyTargetPath === '/appointment';
+  const isHomePage = currentPath === '/' || legacyTargetPath === '/';
+  const isLegacyTreatmentPage = Boolean(legacyContent && isLegacyTreatment(legacyContent, currentPath));
+  const isNotFound = !legacyRoute
     && !activeTreatment
     && !isTreatmentDirectory
     && !isArticleDirectory
+    && !isAppointmentPage
     && !legacyContent
-    && currentPath !== '/';
+    && !isHomePage;
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<NavigationMenuKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [status, setStatus] = useState<AppointmentStatus | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
   const treatmentCarouselRef = useRef<HTMLDivElement>(null);
   const [treatmentSliderEdges, setTreatmentSliderEdges] = useState({ atStart: true, atEnd: false });
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<AppointmentFormValues>({
     name: '',
     phone: '',
     service: '',
@@ -366,19 +498,24 @@ function PublicSite() {
   }, []);
 
   useEffect(() => {
-    const targetId = window.location.hash.slice(1);
+    const targetId = window.location.hash.slice(1)
+      || legacyRoute?.targetPath.split('#')[1]
+      || '';
     if (targetId) document.getElementById(targetId)?.scrollIntoView({ block: 'start' });
-  }, []);
+  }, [legacyRoute]);
 
   useEffect(() => {
-    if (legacyRedirectTarget) {
-      window.location.replace(legacyRedirectTarget);
-      return;
-    }
-
-    const seoPage = seoPages[currentPath as keyof typeof seoPages] ?? null;
+    const seoPath = currentPath === '/' ? '/' : `${currentPath}/`;
+    const canonicalPath = activeTreatment && currentPath.startsWith('/treatments/')
+      ? activeTreatment.publicPath
+      : currentPath === '/' ? '/' : `${currentPath}/`;
+    const seoPage = seoPages[seoPath as keyof typeof seoPages]
+      ?? seoPages[canonicalPath as keyof typeof seoPages]
+      ?? null;
     const title = seoPage?.title
-      ?? (activeTreatment
+      ?? (isLegacyTreatmentPage && legacyContent
+        ? `${legacyContent.title} | Dr. Rahul Sinha`
+        : activeTreatment
         ? `${activeTreatment.title} | Dr. Rahul Sinha`
         : mainPage
           ? `${mainPage.title} | Dr. Rahul Sinha`
@@ -393,21 +530,18 @@ function PublicSite() {
                   : 'Dr. Rahul Sinha | Surgical Care, Guided by Experience');
 
     const description = seoPage?.description
-      ?? activeTreatment?.description
-      ?? (mainPage
-        ? mainPage.description
-        : legacyContent
-          ? `${legacyContent.title} information is under review. Contact the clinic for current details.`
-          : 'Explore surgical care and request a consultation with Dr. Rahul Sinha in New Delhi.');
-    const canonicalPath = legacyContent?.path
-      ?? (activeTreatment
-        ? `/treatments/${activeTreatment.slug}/`
-        : isTreatmentDirectory
-          ? '/treatments/'
-          : isArticleDirectory
-            ? '/articles/'
-            : '/');
-    const robots = (legacyContent && !mainPage) || isArticleDirectory || isNotFound
+      ?? (isLegacyTreatmentPage && legacyContent
+        ? `${legacyContent.title} information in New Delhi. Read details and request a consultation with Dr. Rahul Sinha.`
+        : activeTreatment?.description
+          ?? (mainPage
+            ? mainPage.description
+            : legacyContent
+              ? `${legacyContent.title} information is under review. Contact the clinic for current details.`
+              : 'Explore surgical care and request a consultation with Dr. Rahul Sinha in New Delhi.'));
+    const robots = (legacyContent && !mainPage && !isAppointmentPage)
+      || (legacyRoute && !mainPage && !isAppointmentPage)
+      || isArticleDirectory
+      || isNotFound
       ? 'noindex,follow'
       : 'index,follow';
 
@@ -441,10 +575,11 @@ function PublicSite() {
     activeTreatment,
     currentPath,
     isArticleDirectory,
+    isAppointmentPage,
     isNotFound,
     isTreatmentDirectory,
     legacyContent,
-    legacyRedirectTarget,
+    legacyRoute,
     mainPage,
   ]);
 
@@ -491,6 +626,11 @@ function PublicSite() {
   async function submitAppointment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus(null);
+    if (!form.service) {
+      setStatus({ type: 'error', text: 'Please select an area of care.' });
+      document.getElementById('appointment-service')?.focus();
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -542,6 +682,11 @@ function PublicSite() {
       <header className="site-header">
         <div className="header-contact-bar">
           <div className="header-contact-inner">
+            <span className="header-contact-item header-contact-address">
+              <MapPin size={15} />
+              <span className="header-address-wide">Max Multispeciality Centre, Pitampura &amp; Shalimar Bagh, New Delhi</span>
+              <span className="header-address-compact">Pitampura &amp; Shalimar Bagh, New Delhi</span>
+            </span>
             <div className="header-contact-details">
               <a className="header-contact-item" href="tel:+919910175955">
                 <Phone size={15} />
@@ -556,11 +701,6 @@ function PublicSite() {
                 <span>Mon - Fri: 9.00am - 5.00pm</span>
               </span>
             </div>
-            <span className="header-contact-item header-contact-address">
-              <MapPin size={15} />
-              <span className="header-address-wide">Max Multispeciality Centre, Pitampura &amp; Shalimar Bagh, New Delhi</span>
-              <span className="header-address-compact">Pitampura &amp; Shalimar Bagh, New Delhi</span>
-            </span>
           </div>
         </div>
 
@@ -605,9 +745,8 @@ function PublicSite() {
                   <ChevronDown size={14} aria-hidden="true" />
                 </button>
               ))}
-              <a href="/#patient-guide" onClick={closeMenu}>Patient guide</a>
-              <a href="/#stories" onClick={closeMenu}>Patient stories</a>
-              <a className="nav-cta" href="/#appointment" onClick={closeMenu}>
+              <a href="/contact/" onClick={closeMenu}>Contact Us</a>
+              <a className="nav-cta" href="/appointment/" onClick={closeMenu}>
                 Book a visit <ArrowRight size={15} />
               </a>
             </nav>
@@ -651,7 +790,7 @@ function PublicSite() {
               <div className="mega-menu-footer">
                 <p><Stethoscope size={16} /> {navigationMenus[activeMenu].note}</p>
                 <div>
-                  {activeMenu === 'treatment' && (
+                  {(activeMenu === 'treatment' || activeMenu === 'laser') && (
                     <a className="mega-menu-profile" href="/treatments/" onClick={closeMenu}>
                       View all treatments <ArrowRight size={14} />
                     </a>
@@ -659,7 +798,7 @@ function PublicSite() {
                   <a className="mega-menu-profile" href="/#about" onClick={closeMenu}>
                     View Dr. Sinha’s profile <ArrowRight size={14} />
                   </a>
-                  <a className="mega-menu-cta" href="/#appointment" onClick={closeMenu}>
+                  <a className="mega-menu-cta" href="/appointment/" onClick={closeMenu}>
                     <CalendarDays size={15} /> Book a consultation <ArrowRight size={14} />
                   </a>
                 </div>
@@ -670,19 +809,35 @@ function PublicSite() {
       </header>
 
       <main>
-        {legacyRedirectTarget ? (
-          <RedirectingPage />
-        ) : activeTreatment ? (
-          <TreatmentDetailPage service={activeTreatment} />
+        {activeTreatment && !isLegacyTreatmentPage ? (
+          <TreatmentDetailPage
+            service={activeTreatment}
+            archiveEntry={treatmentArchiveEntry}
+          />
         ) : isTreatmentDirectory ? (
           <TreatmentDirectoryPage treatments={services} additionalAreas={additionalTreatmentAreas} />
         ) : isArticleDirectory ? (
           <ArticleDirectoryPage />
+        ) : isAppointmentPage ? (
+          <AppointmentPage
+            form={form}
+            setForm={setForm}
+            submitAppointment={submitAppointment}
+            submitting={submitting}
+            status={status}
+          />
         ) : legacyContent && mainPageSlug ? (
           <MainSitePage slug={mainPageSlug} treatments={services} />
+        ) : legacyContent && legacyContent.type === 'article' ? (
+          <LegacyBlogPostPage entry={legacyContent} />
+        ) : legacyContent && isLegacyTreatmentPage ? (
+          <LegacyTreatmentPage
+            entry={legacyContent}
+            image={getLegacyTreatmentImage(currentPath)}
+          />
         ) : legacyContent ? (
-          <MigratedContentPage entry={legacyContent} />
-        ) : currentPath === '/' ? (
+          <LegacyPage entry={legacyContent} />
+        ) : isHomePage ? (
           <>
         <section className="hero" id="home">
           <div className="hero-stage">
@@ -718,7 +873,7 @@ function PublicSite() {
                   care that begins with listening.
                 </p>
                 <div className="hero-actions">
-                  <a className="button button-accent" href="#appointment">
+                  <a className="button button-accent" href="/appointment/">
                     Book a consultation <ArrowRight size={16} />
                   </a>
                   <a className="button button-outline-light" href="#care">
@@ -784,13 +939,13 @@ function PublicSite() {
                 Explore the main areas of care and discuss an approach that fits your
                 individual needs.
               </p>
-              <a className="care-top-cta" href="/#appointment">
+              <a className="care-top-cta" href="/appointment/">
                 <CalendarDays size={14} /> Schedule a consultation <ArrowRight size={14} />
               </a>
             </div>
             <div className="service-grid">
-              {services.map(({ number, title, slug, category, image, description, procedures, icon: Icon }) => (
-                <a className={`service-card service-card-${slug}`} href={`/treatments/${slug}/`} key={number}>
+              {services.map(({ title, slug, publicPath, category, image, description, procedures, icon: Icon }) => (
+                <a className={`service-card service-card-${slug}`} href={publicPath} key={slug}>
                   <div className="service-card-image-wrap">
                     <img
                       className="service-card-image"
@@ -799,7 +954,6 @@ function PublicSite() {
                       loading="lazy"
                       decoding="async"
                     />
-                    <span className="service-number">{number} / 04</span>
                     <span className="service-icon"><Icon size={17} strokeWidth={1.8} /></span>
                   </div>
                   <div className="service-card-copy">
@@ -860,7 +1014,7 @@ function PublicSite() {
                     <span className="journey-card-label">{label}</span>
                     <h3>{title}</h3>
                     <p>{description}</p>
-                    <a className="journey-card-action" href="/#appointment">
+                    <a className="journey-card-action" href="/appointment/">
                       {action} <ArrowRight size={14} />
                     </a>
                   </div>
@@ -871,7 +1025,7 @@ function PublicSite() {
               Thoughtful surgical care, planned around your individual needs.
             </p>
             <div className="journey-footer">
-              <a className="journey-cta" href="/#appointment">
+              <a className="journey-cta" href="/appointment/">
                 <CalendarDays size={14} /> Schedule your consultation <ArrowRight size={14} />
               </a>
               <div className="journey-values">
@@ -908,7 +1062,7 @@ function PublicSite() {
                 </div>
               </div>
               <div className="journey-prompt-action">
-                <a href="/#appointment">
+                <a href="/appointment/">
                   <CalendarDays size={14} /> Book a consultation <ArrowRight size={14} />
                 </a>
                 <small>A conversation is a good place to start.</small>
@@ -984,7 +1138,7 @@ function PublicSite() {
                 </article>
               </div>
               <div className="about-actions">
-                <a className="button button-dark" href="#appointment">
+                <a className="button button-dark" href="/appointment/">
                   <CalendarDays size={15} /> Consult with Dr. Sinha <ArrowRight size={15} />
                 </a>
                 <a className="button button-light" href="#approach">
@@ -1016,7 +1170,7 @@ function PublicSite() {
                 what’s concerning you, understand your options, and decide on the next step
                 together.
               </p>
-              <a className="button button-light" href="#appointment">
+              <a className="button button-light" href="/appointment/">
                 Take the first step <ArrowRight size={16} />
               </a>
             </div>
@@ -1089,7 +1243,7 @@ function PublicSite() {
                 <span><MapPin size={14} /> Two Max Healthcare locations</span>
               </div>
               <div className="stories-actions">
-                <a className="stories-primary-action" href="/#appointment">
+                <a className="stories-primary-action" href="/appointment/">
                   <CalendarDays size={14} /> Request an appointment <ArrowRight size={14} />
                 </a>
                 <a className="stories-secondary-action" href="tel:+919910175955">
@@ -1118,7 +1272,7 @@ function PublicSite() {
                 <a className="treatment-directory-link" href="/treatments/">
                   View all treatments <ArrowRight size={14} />
                 </a>
-                <a className="treatment-book-link" href="/#appointment">
+                <a className="treatment-book-link" href="/appointment/">
                   <CalendarDays size={14} /> Book a consultation
                 </a>
               </div>
@@ -1153,7 +1307,7 @@ function PublicSite() {
               aria-roledescription="carousel"
               tabIndex={0}
             >
-              {treatmentCarouselItems.map(({ number, title, slug, category, image, description, procedures, href }) => (
+              {treatmentCarouselItems.map(({ title, slug, category, image, description, procedures, href }) => (
                 <article className="treatment-slider-card" key={slug} aria-roledescription="slide">
                   <div className="treatment-slider-image-wrap">
                     <img
@@ -1162,7 +1316,6 @@ function PublicSite() {
                       loading="lazy"
                       decoding="async"
                     />
-                    <span>{number} / 06</span>
                   </div>
                   <div className="treatment-slider-card-content">
                     <span className="treatment-slider-category">{category}</span>
@@ -1173,7 +1326,7 @@ function PublicSite() {
                     </ul>
                     <div className="treatment-slider-card-actions">
                       <a href={href}>{href.includes('#') ? 'View procedures' : 'Treatment details'} <ArrowRight size={13} /></a>
-                      <a href="/#appointment"><CalendarDays size={13} /> Book a visit</a>
+                      <a href="/appointment/"><CalendarDays size={13} /> Book a visit</a>
                     </div>
                   </div>
                 </article>
@@ -1261,121 +1414,23 @@ function PublicSite() {
           </div>
         </section>
 
-        <section className="appointment-section section-pad" id="appointment">
-          <div className="container appointment-grid">
-            <div className="appointment-copy">
-              <div className="section-index">
-                <span>08</span>
-                <i />
-                GET IN TOUCH
+        <section className="appointment-cta-section section-pad">
+          <div className="container">
+            <div className="appointment-cta-card">
+              <div>
+                <span className="main-page-kicker">YOUR NEXT STEP</span>
+                <h2>Let’s talk through <em>your care.</em></h2>
+                <p>Request a visit with Dr. Sinha’s clinic and the team will contact you to confirm a suitable time.</p>
               </div>
-              <h2>
-                Let’s start
-                <br />
-                <em>with a conversation.</em>
-              </h2>
-              <p>
-                Leave your details and the clinic will call you to arrange a suitable time. For
-                urgent concerns, please call the clinic directly.
-              </p>
-              <a className="phone-card" href="tel:+919910175955">
-                <span className="phone-card-icon"><Phone size={18} /></span>
-                <span>
-                  <small>CALL THE CLINIC</small>
-                  <strong>+91 99101 75955</strong>
-                </span>
-                <ArrowUpRight size={17} />
-              </a>
-              <div className="clinic-location">
-                <MapPin size={17} />
-                <span>
-                  <strong>Max Multispeciality Centre</strong>
-                  Pitampura & Shalimar Bagh, New Delhi
-                </span>
+              <div className="appointment-cta-actions">
+                <a className="button button-dark" href="/appointment/">
+                  Request an appointment <ArrowRight size={16} />
+                </a>
+                <a className="appointment-cta-phone" href="tel:+919910175955">
+                  <Phone size={15} /> +91 99101 75955
+                </a>
               </div>
-              <p className="privacy-note">
-                Please don’t include medical records or sensitive health details in this form.
-              </p>
             </div>
-
-            <form className="appointment-form" onSubmit={submitAppointment}>
-              <div className="form-heading">
-                <div className="form-icon"><CalendarDays size={20} /></div>
-                <div>
-                  <h3>Request an appointment</h3>
-                  <p>We’ll get back to you to confirm.</p>
-                </div>
-              </div>
-              <label>
-                Your name <span className="required-mark">*</span>
-                <input
-                  autoComplete="name"
-                  maxLength={100}
-                  name="name"
-                  onChange={(event) => setForm({ ...form, name: event.target.value })}
-                  placeholder="e.g. Ananya Sharma"
-                  required
-                  value={form.name}
-                />
-              </label>
-              <label>
-                Phone number <span className="required-mark">*</span>
-                <input
-                  autoComplete="tel"
-                  maxLength={20}
-                  name="phone"
-                  onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                  placeholder="+91 98765 43210"
-                  required
-                  type="tel"
-                  value={form.phone}
-                />
-              </label>
-              <div className="form-row">
-                <label>
-                  Area of care <span className="required-mark">*</span>
-                  <span className="select-wrap">
-                    <select
-                      name="service"
-                      onChange={(event) => setForm({ ...form, service: event.target.value })}
-                      required
-                      value={form.service}
-                    >
-                      <option value="" disabled>Select an area</option>
-                      <option value="Hernia surgery">Hernia surgery</option>
-                      <option value="Gallbladder care">Gallbladder care</option>
-                      <option value="Laparoscopic surgery">Laparoscopic surgery</option>
-                      <option value="Bariatric surgery">Bariatric surgery</option>
-                      <option value="Proctology">Proctology</option>
-                      <option value="Other procedures">Other procedures</option>
-                      <option value="General consultation">General consultation</option>
-                    </select>
-                    <ChevronDownIcon />
-                  </span>
-                </label>
-                <label>
-                  Preferred date
-                  <input
-                    name="preferredDate"
-                    min={new Date().toISOString().split('T')[0]}
-                    onChange={(event) => setForm({ ...form, preferredDate: event.target.value })}
-                    type="date"
-                    value={form.preferredDate}
-                  />
-                </label>
-              </div>
-              <button className="button button-dark form-submit" disabled={submitting} type="submit">
-                {submitting ? 'Sending request…' : 'Send appointment request'}
-                {submitting ? null : <ArrowRight size={16} />}
-              </button>
-              {status && (
-                <p className={`form-status ${status.type}`} role="status">
-                  {status.type === 'success' && <Check size={15} />}
-                  {status.text}
-                </p>
-              )}
-              <p className="form-footnote">* Required fields · Your details are shared only with the clinic.</p>
-            </form>
           </div>
         </section>
           </>
@@ -1411,103 +1466,362 @@ function PublicSite() {
   );
 }
 
-function RedirectingPage() {
+function AppointmentPage({
+  form,
+  setForm,
+  submitAppointment,
+  submitting,
+  status,
+}: {
+  form: AppointmentFormValues;
+  setForm: Dispatch<SetStateAction<AppointmentFormValues>>;
+  submitAppointment: (event: FormEvent<HTMLFormElement>) => void;
+  submitting: boolean;
+  status: AppointmentStatus | null;
+}) {
   return (
-    <section className="not-found-page section-pad">
+    <section className="appointment-section appointment-page section-pad">
       <div className="container">
-        <div className="section-index"><span>301</span><i /> PAGE MOVED</div>
-        <h1>This page has moved.</h1>
-        <p>You’re being taken to the current page for this information.</p>
-        <a className="button button-dark" href="/">
-          Go to homepage <ArrowRight size={16} />
-        </a>
+        <header className="appointment-page-heading">
+          <div className="section-index"><span>YOUR VISIT</span><i /> APPOINTMENTS</div>
+          <h1>Request an <em>appointment.</em></h1>
+          <p>Share your contact details and the clinic will reach out to arrange a suitable time.</p>
+        </header>
+        <div className="appointment-grid">
+          <div className="appointment-copy">
+            <h2>Start with a <em>conversation.</em></h2>
+            <p>
+              Use your visit to share your concerns, ask questions and discuss appropriate next
+              steps after an individual clinical assessment.
+            </p>
+            <a className="phone-card" href="tel:+919910175955">
+              <span className="phone-card-icon"><Phone size={18} /></span>
+              <span><small>CALL THE CLINIC</small><strong>+91 99101 75955</strong></span>
+              <ArrowUpRight size={17} />
+            </a>
+            <div className="clinic-location">
+              <MapPin size={17} />
+              <span><strong>Max Multispeciality Centre</strong>Pitampura &amp; Shalimar Bagh, New Delhi</span>
+            </div>
+            <div className="appointment-help-links">
+              <span>Explore care before your visit</span>
+              <a href="/treatments/">View treatment areas <ArrowRight size={14} /></a>
+              <a href="/doctors/">Meet the surgeon <ArrowRight size={14} /></a>
+            </div>
+            <p className="privacy-note">
+              Please don’t include medical records or sensitive health details in this form.
+            </p>
+          </div>
+
+          <form className="appointment-form" onSubmit={submitAppointment}>
+            <div className="form-heading">
+              <div className="form-icon"><CalendarDays size={20} /></div>
+              <div><h3>Appointment request</h3><p>The clinic will contact you to confirm.</p></div>
+            </div>
+            <label>
+              <span className="form-field-label">Your name <span className="required-mark">*</span></span>
+              <input
+                autoComplete="name"
+                maxLength={100}
+                name="name"
+                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+                placeholder="e.g. Ananya Sharma"
+                required
+                value={form.name}
+              />
+            </label>
+            <label>
+              <span className="form-field-label">Phone number <span className="required-mark">*</span></span>
+              <input
+                autoComplete="tel"
+                maxLength={20}
+                name="phone"
+                onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
+                placeholder="+91 98765 43210"
+                required
+                type="tel"
+                value={form.phone}
+              />
+            </label>
+            <div className="form-row">
+              <label>
+                <span className="form-field-label">Area of care <span className="required-mark">*</span></span>
+                <AreaOfCareSelect
+                  invalid={status?.type === 'error' && !form.service}
+                  onChange={(service) => setForm((current) => ({ ...current, service }))}
+                  value={form.service}
+                />
+              </label>
+              <label>
+                <span className="form-field-label">Preferred date</span>
+                <input
+                  name="preferredDate"
+                  min={getLocalDateInputValue(new Date())}
+                  onChange={(event) => setForm((current) => ({ ...current, preferredDate: event.target.value }))}
+                  type="date"
+                  value={form.preferredDate}
+                />
+              </label>
+            </div>
+            <button className="button button-dark form-submit" disabled={submitting} type="submit">
+              {submitting ? 'Sending request…' : 'Send appointment request'}
+              {submitting ? null : <ArrowRight size={16} />}
+            </button>
+            {status && (
+              <p className={`form-status ${status.type}`} role="status">
+                {status.type === 'success' && <Check size={15} />}
+                {status.text}
+              </p>
+            )}
+            <p className="form-footnote">* Required fields · Your details are shared only with the clinic.</p>
+          </form>
+        </div>
       </div>
     </section>
   );
 }
 
-function TreatmentDetailPage({ service }: { service: (typeof services)[number] }) {
-  const Icon = service.icon;
+function AreaOfCareSelect({
+  value,
+  onChange,
+  invalid,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  invalid: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(() => appointmentServices.indexOf(value));
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const typeaheadRef = useRef('');
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, []);
+
+  const selectedIndex = appointmentServices.indexOf(value);
+  const activeOptionId = open && activeIndex >= 0
+    ? `appointment-service-option-${activeIndex}`
+    : undefined;
+
+  const selectOption = (index: number) => {
+    const service = appointmentServices[index];
+    if (!service) return;
+    onChange(service);
+    setActiveIndex(index);
+    setOpen(false);
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      setOpen(false);
+      return;
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      if (!open) {
+        const startIndex = selectedIndex >= 0
+          ? selectedIndex
+          : direction === 1 ? 0 : appointmentServices.length - 1;
+        setActiveIndex(startIndex);
+        setOpen(true);
+        return;
+      }
+
+      const startIndex = activeIndex >= 0 ? activeIndex : selectedIndex;
+      setActiveIndex((startIndex + direction + appointmentServices.length) % appointmentServices.length);
+      return;
+    }
+
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      setActiveIndex(event.key === 'Home' ? 0 : appointmentServices.length - 1);
+      setOpen(true);
+      return;
+    }
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!open) {
+        setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
+        setOpen(true);
+      } else {
+        selectOption(activeIndex >= 0 ? activeIndex : selectedIndex >= 0 ? selectedIndex : 0);
+      }
+      return;
+    }
+
+    if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      const search = `${typeaheadRef.current}${event.key}`.toLocaleLowerCase();
+      typeaheadRef.current = search;
+      window.setTimeout(() => {
+        if (typeaheadRef.current === search) typeaheadRef.current = '';
+      }, 700);
+      const startIndex = Math.max(activeIndex, selectedIndex);
+      const matches = appointmentServices.map((service) => service.toLocaleLowerCase().startsWith(search));
+      const nextIndex = [...matches.slice(startIndex + 1), ...matches.slice(0, startIndex + 1)].indexOf(true);
+      if (nextIndex >= 0) {
+        const optionIndex = (startIndex + 1 + nextIndex) % appointmentServices.length;
+        setActiveIndex(optionIndex);
+        setOpen(true);
+      }
+    }
+  };
+
+  return (
+    <div className="select-wrap" ref={wrapperRef}>
+      <input
+        aria-activedescendant={activeOptionId}
+        aria-controls="appointment-service-options"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-invalid={invalid}
+        aria-label="Area of care"
+        aria-required="true"
+        autoComplete="off"
+        className="area-select-trigger"
+        id="appointment-service"
+        onClick={() => {
+          setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
+          setOpen((current) => !current);
+        }}
+        onKeyDown={handleKeyDown}
+        placeholder="Select an area"
+        readOnly
+        role="combobox"
+        value={value}
+      />
+      <span className={`area-select-chevron${open ? ' is-open' : ''}`}>
+        <ChevronDown aria-hidden="true" size={16} />
+      </span>
+      {open && (
+        <ul
+          aria-labelledby="appointment-service"
+          className="area-select-options"
+          id="appointment-service-options"
+          role="listbox"
+        >
+          {appointmentServices.map((service, index) => (
+            <li
+              aria-selected={value === service}
+              className={activeIndex === index ? 'is-active' : undefined}
+              id={`appointment-service-option-${index}`}
+              key={service}
+              onClick={() => selectOption(index)}
+              onMouseEnter={() => setActiveIndex(index)}
+              role="option"
+            >
+              <span>{service}</span>
+              {value === service && <Check aria-hidden="true" size={15} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function TreatmentDetailPage({
+  service,
+  archiveEntry,
+}: {
+  service: (typeof services)[number];
+  archiveEntry: WordPressContentEntry | null;
+}) {
   const relatedTreatments = services.filter((item) => item.slug !== service.slug).slice(0, 3);
 
   return (
     <section className="treatment-page section-pad">
+      <div
+        className="treatment-page-hero"
+        style={{ backgroundImage: `linear-gradient(rgba(10, 45, 42, 0.58), rgba(10, 45, 42, 0.58)), url("${service.image}")` }}
+      >
+        <div className="container treatment-hero-copy">
+          <div className="section-index">
+            <i />
+            {service.category}
+          </div>
+          <h1>{service.title}</h1>
+          <p>{service.overview}</p>
+          <div className="treatment-page-actions">
+            <a className="button button-dark" href="/appointment/">
+              <CalendarDays size={15} /> Request a consultation <ArrowRight size={16} />
+            </a>
+            <a className="inline-link" href="/#patient-guide">
+              Prepare for your visit <ArrowUpRight size={15} />
+            </a>
+          </div>
+        </div>
+      </div>
       <div className="container">
-        <a className="treatment-breadcrumb" href="/treatments/">
-          <ArrowDown size={14} /> All treatments
-        </a>
-        <div className="treatment-page-hero">
-          <div>
-            <div className="section-index">
-              <span>{service.number}</span>
-              <i />
-              {service.category}
+        <div className="treatment-content-layout">
+          <TreatmentPageSidebar
+            title={service.title}
+            links={[
+              { label: 'What you can discuss', href: '#treatment-options' },
+              { label: 'Your consultation', href: '#care-steps' },
+              { label: 'Prepare for your visit', href: '#visit-preparation' },
+            ]}
+          />
+          <div className="treatment-detail-main">
+            {archiveEntry && (
+              <section className="treatment-page-information" aria-label={`${service.title} information`}>
+                <LegacyContentBody entry={archiveEntry} />
+              </section>
+            )}
+            <div className="treatment-focus" id="treatment-options">
+              <div>
+                <span className="main-page-kicker">WHAT YOU CAN DISCUSS</span>
+                <h2>Make space for the <em>right questions.</em></h2>
+              </div>
+              <ul>
+                {service.procedures.map((procedure) => (
+                  <li key={procedure}><Check size={14} /> {procedure}</li>
+                ))}
+              </ul>
             </div>
-            <h1>{service.title}</h1>
-            <p>{service.overview}</p>
-            <div className="treatment-page-actions">
-              <a className="button button-dark" href="/#appointment">
-                <CalendarDays size={15} /> Request a consultation <ArrowRight size={16} />
-              </a>
-              <a className="inline-link" href="/#patient-guide">
-                Prepare for your visit <ArrowUpRight size={15} />
-              </a>
+            <div className="treatment-information" id="care-steps">
+              <article>
+                <h2>Start with your concerns</h2>
+                <p>
+                  Share what has brought you in, relevant health history and any questions you would
+                  like to cover.
+                </p>
+              </article>
+              <article>
+                <h2>Explore the options</h2>
+                <p>
+                  Discuss the options that may be relevant to you, including benefits, risks,
+                  alternatives and uncertainties.
+                </p>
+              </article>
+              <article>
+                <h2>Agree on a next step</h2>
+                <p>
+                  If treatment is being considered, ask about preparation, recovery expectations and
+                  follow-up before making a decision.
+                </p>
+              </article>
             </div>
-          </div>
-          <div className="treatment-detail-image">
-            <img
-              src={service.image}
-              alt={`${service.title} consultation and assessment with Dr. Rahul Sinha`}
-            />
-            <div><Icon size={19} /><span>Individual assessment<br /><strong>Care shaped around your needs</strong></span></div>
+            <section className="treatment-visit-panel" id="visit-preparation">
+              <div className="treatment-visit-icon"><CalendarDays size={20} /></div>
+              <div>
+                <span className="main-page-kicker">BEFORE YOUR VISIT</span>
+                <h2>A little preparation can help.</h2>
+                <p>Bring any relevant reports you already have and note the questions you want to ask. Please do not send private health records through the website form.</p>
+              </div>
+              <a className="button button-dark" href="/appointment/">Plan a consultation <ArrowRight size={15} /></a>
+            </section>
           </div>
         </div>
-        <div className="treatment-focus">
-          <div>
-            <span className="main-page-kicker">WHAT YOU CAN DISCUSS</span>
-            <h2>Make space for the <em>right questions.</em></h2>
-          </div>
-          <ul>
-            {service.procedures.map((procedure) => (
-              <li key={procedure}><Check size={14} /> {procedure}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="treatment-information">
-          <article>
-            <span>01</span>
-            <h2>Start with your concerns</h2>
-            <p>
-              Share what has brought you in, relevant health history and any questions you would
-              like to cover.
-            </p>
-          </article>
-          <article>
-            <span>02</span>
-            <h2>Explore the options</h2>
-            <p>
-              Discuss the options that may be relevant to you, including benefits, risks,
-              alternatives and uncertainties.
-            </p>
-          </article>
-          <article>
-            <span>03</span>
-            <h2>Agree on a next step</h2>
-            <p>
-              If treatment is being considered, ask about preparation, recovery expectations and
-              follow-up before making a decision.
-            </p>
-          </article>
-        </div>
-        <section className="treatment-visit-panel">
-          <div className="treatment-visit-icon"><CalendarDays size={20} /></div>
-          <div>
-            <span className="main-page-kicker">BEFORE YOUR VISIT</span>
-            <h2>A little preparation can help.</h2>
-            <p>Bring any relevant reports you already have and note the questions you want to ask. Please do not send private health records through the website form.</p>
-          </div>
-          <a className="button button-dark" href="/#appointment">Plan a consultation <ArrowRight size={15} /></a>
-        </section>
         <section className="related-treatments">
           <div className="main-page-section-heading">
             <span className="main-page-kicker">EXPLORE MORE</span>
@@ -1515,7 +1829,7 @@ function TreatmentDetailPage({ service }: { service: (typeof services)[number] }
           </div>
           <div className="related-treatments-grid">
             {relatedTreatments.map((treatment) => (
-              <a href={`/treatments/${treatment.slug}/`} key={treatment.slug}>
+              <a href={treatment.publicPath} key={treatment.slug}>
                 <img
                   src={treatment.image}
                   alt={`${treatment.title} with Dr. Rahul Sinha`}
@@ -1531,7 +1845,7 @@ function TreatmentDetailPage({ service }: { service: (typeof services)[number] }
         </section>
         <div className="treatment-page-footer">
           <p>Information on this page is general. Recommendations depend on individual clinical assessment.</p>
-          <a className="button button-accent" href="/#appointment">
+          <a className="button button-accent" href="/appointment/">
             Talk to the clinic <ArrowRight size={16} />
           </a>
         </div>
@@ -1553,10 +1867,6 @@ function NotFoundPage() {
       </div>
     </section>
   );
-}
-
-function ChevronDownIcon() {
-  return <span className="select-chevron"><ChevronDown size={14} /></span>;
 }
 
 export default function App() {

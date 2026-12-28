@@ -24,7 +24,6 @@ const contentPaths = new Set([
 ]);
 const canonicalPaths = new Set(inventory.canonicalRoutes.map(normalizePath));
 const routePaths = new Set();
-const redirectPaths = new Set();
 
 for (const route of inventory.legacyRoutes) {
   const sourcePath = normalizePath(route.sourcePath);
@@ -33,27 +32,23 @@ for (const route of inventory.legacyRoutes) {
   }
   routePaths.add(sourcePath);
 
-  if (route.action === 'preserve' && sourcePath !== '/' && !contentPaths.has(sourcePath)) {
-    throw new Error(`Preserved route has no imported WordPress content: ${route.sourcePath}`);
-  }
-
-  if (route.action === 'redirect') {
-    redirectPaths.add(sourcePath);
-    const targetPath = normalizePath(route.targetPath.split('#')[0]);
-    if (
-      targetPath !== '/'
-      && targetPath !== '/articles'
-      && !contentPaths.has(targetPath)
-      && !canonicalPaths.has(targetPath)
-    ) {
-      throw new Error(`Redirect target is not a known route: ${route.sourcePath} -> ${route.targetPath}`);
-    }
+  const targetPath = normalizePath(route.targetPath.split('#')[0]);
+  if (
+    sourcePath !== targetPath
+    && sourcePath !== '/'
+    && !contentPaths.has(sourcePath)
+    && targetPath !== '/'
+    && targetPath !== '/articles'
+    && !contentPaths.has(targetPath)
+    && !canonicalPaths.has(targetPath)
+  ) {
+    throw new Error(`Preserved route has no local content or known display target: ${route.sourcePath} -> ${route.targetPath}`);
   }
 }
 
 for (const entry of [...wordpress.pages, ...wordpress.articles]) {
   const path = normalizePath(entry.path);
-  if (!contentPaths.has(path) || (!routePaths.has(path) && !redirectPaths.has(path))) {
+  if (!contentPaths.has(path) || !routePaths.has(path)) {
     throw new Error(`Imported WordPress content is not classified in the sitemap inventory: ${path}`);
   }
 }
@@ -81,24 +76,6 @@ const apacheRedirects = [
   'RewriteRule ^ https://drrahulsinha.com%{REQUEST_URI} [R=301,L,NE]',
   '',
 ];
-
-for (const route of inventory.legacyRoutes) {
-  if (route.action !== 'redirect') continue;
-
-  const sourcePath = route.sourcePath.replace(/\/+/g, '/');
-  const paths = new Set([
-    sourcePath,
-    sourcePath === '/' ? '/' : sourcePath.replace(/\/$/, ''),
-    sourcePath.endsWith('/') ? sourcePath : `${sourcePath}/`,
-  ]);
-  for (const path of paths) {
-    if (path === '/') continue;
-    redirectRules.push(`${path} ${route.targetPath} 301!`);
-  }
-
-  const pattern = sourcePath.replace(/^\/|\/$/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  apacheRedirects.push(`RewriteRule ^${pattern}/?$ ${route.targetPath} [R=301,L,NE]`);
-}
 
 redirectRules.push('/* /index.html 200');
 apacheRedirects.push(
@@ -129,5 +106,5 @@ await Promise.all([
 ]);
 
 console.log(
-  `Verified ${inventory.legacyRoutes.length} legacy route decisions (${inventory.legacyRoutes.filter((route) => route.action === 'redirect').length} redirects); wrote SEO and hosting assets.`,
+  `Verified ${inventory.legacyRoutes.length} legacy URLs; all legacy paths are served in place. Wrote SEO and hosting assets.`,
 );

@@ -6,6 +6,13 @@
     "image": "/images/about/dr-rahul-sinha.jpg",
     "schemaType": "WebPage"
   },
+  "/appointment/": {
+    "title": "Request an Appointment | Dr. Rahul Sinha, Delhi",
+    "description": "Request an appointment with Dr. Rahul Sinha in New Delhi. Share your contact details and preferred area of care; the clinic will call to confirm.",
+    "keywords": "book surgeon appointment Delhi, Dr Rahul Sinha appointment, general surgeon consultation Delhi, laparoscopic surgeon appointment",
+    "image": "/images/about/dr-rahul-sinha.jpg",
+    "schemaType": "WebPage"
+  },
   "/treatments/": {
     "title": "Surgical Treatments in Delhi | Dr. Rahul Sinha",
     "description": "Explore hernia, gallbladder, laparoscopic and bariatric surgery consultations with Dr. Rahul Sinha in Pitampura and Shalimar Bagh, New Delhi.",
@@ -13,28 +20,28 @@
     "image": "/images/treatments/laparoscopic-surgery.jpg",
     "schemaType": "CollectionPage"
   },
-  "/treatments/hernia-surgery/": {
+  "/hernia-surgery/": {
     "title": "Hernia Surgery in Delhi | Laparoscopic & Open Hernia Surgeon",
     "description": "Discuss inguinal and ventral hernia surgery with Dr. Rahul Sinha in Delhi. Learn about laparoscopic and open approaches and plan an individual consultation.",
     "keywords": "hernia surgery Delhi, hernia surgeon Delhi, laparoscopic hernia surgery, inguinal hernia surgery, ventral hernia surgery",
     "image": "/images/treatments/hernia-surgery.jpg",
     "schemaType": "MedicalProcedure"
   },
-  "/treatments/gallbladder-care/": {
+  "/gallbladder-care/": {
     "title": "Gallbladder Surgery in Delhi | Laparoscopic Cholecystectomy",
     "description": "Consult Dr. Rahul Sinha in Delhi for gallbladder symptoms and laparoscopic cholecystectomy. Discuss symptoms, options, recovery and follow-up.",
     "keywords": "gallbladder surgery Delhi, gallbladder surgeon Delhi, laparoscopic cholecystectomy, gallbladder stone surgery, gallbladder removal surgery",
     "image": "/images/treatments/gallbladder-care.jpg",
     "schemaType": "MedicalProcedure"
   },
-  "/treatments/laparoscopic-surgery/": {
+  "/laparoscopic-care/": {
     "title": "Laparoscopic Surgery in Delhi | Minimally Invasive Surgeon",
     "description": "Discuss laparoscopic appendicectomy and other abdominal surgery options with Dr. Rahul Sinha in Delhi, including benefits and individual assessment.",
     "keywords": "laparoscopic surgery Delhi, laparoscopic surgeon Delhi, minimally invasive surgery, laparoscopic appendicectomy, abdominal surgery Delhi",
     "image": "/images/treatments/laparoscopic-surgery.jpg",
     "schemaType": "MedicalProcedure"
   },
-  "/treatments/bariatric-surgery/": {
+  "/bariatric-surgery/": {
     "title": "Bariatric Surgery in Delhi | Weight Loss Surgery Consultation",
     "description": "Explore bariatric surgery and weight-loss surgery options with Dr. Rahul Sinha in Delhi through individual assessment and ongoing follow-up.",
     "keywords": "bariatric surgery Delhi, weight loss surgery Delhi, bariatric surgeon Delhi, gastric sleeve surgery, gastric bypass surgery",

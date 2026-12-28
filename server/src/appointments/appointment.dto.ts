@@ -14,6 +14,8 @@ const services = [
   'Gallbladder care',
   'Laparoscopic surgery',
   'Bariatric surgery',
+  'Proctology',
+  'Other procedures',
   'General consultation',
 ];
 

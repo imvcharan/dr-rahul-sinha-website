@@ -53,6 +53,7 @@ export function isMainPageSlug(slug: string): slug is MainPageSlug {
 export type MainPageTreatment = {
   title: string;
   slug: string;
+  publicPath: string;
   category: string;
   image: string;
   description: string;
@@ -84,7 +85,7 @@ function PageIntro({ eyebrow, title, accent, description, children }: PageIntroP
 
 function MainPageCta({ label = 'Request a consultation' }: { label?: string }) {
   return (
-    <a className="main-page-cta" href="/#appointment">
+    <a className="main-page-cta" href="/appointment/">
       <CalendarDays size={15} /> {label} <ArrowRight size={15} />
     </a>
   );
@@ -145,7 +146,7 @@ function AboutProfilePage({ treatments }: { treatments: MainPageTreatment[] }) {
           </div>
           <div className="main-page-specialty-grid">
             {treatments.map((treatment) => (
-              <a className="main-page-specialty-card" href={`/treatments/${treatment.slug}/`} key={treatment.slug}>
+              <a className="main-page-specialty-card" href={treatment.publicPath} key={treatment.slug}>
                 <span>{treatment.category}</span>
                 <h3>{treatment.title}</h3>
                 <p>{treatment.description}</p>
@@ -293,7 +294,7 @@ function DoctorsPage() {
                 team information.
               </p>
             </div>
-            <a href="/#appointment">Ask the clinic <ArrowRight size={14} /></a>
+            <a href="/appointment/">Ask the clinic <ArrowRight size={14} /></a>
           </article>
         </div>
       </section>
@@ -399,7 +400,7 @@ function ResearchPublicationsPage() {
               The source page does not include full journal citations, publication dates or
               links. No publication has been presented as independently verified here.
             </p>
-            <a href="/#appointment">Contact the clinic for current details <ArrowRight size={14} /></a>
+            <a href="/appointment/">Contact the clinic for current details <ArrowRight size={14} /></a>
           </article>
         </div>
       </section>

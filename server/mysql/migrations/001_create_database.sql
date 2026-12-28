@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS appointment_requests (
     'Gallbladder care',
     'Laparoscopic surgery',
     'Bariatric surgery',
+    'Proctology',
+    'Other procedures',
     'General consultation'
   ) NOT NULL,
   preferred_date DATE NULL,
