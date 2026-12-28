@@ -288,7 +288,7 @@ const patientGuideFaqs = [
   },
 ];
 
-type NavigationMenuKey = 'about' | 'treatment';
+type NavigationMenuKey = 'about' | 'treatment' | 'laser' | 'hernia' | 'gallbladder';
 
 type NavigationMenuItem = {
   title: string;
@@ -310,7 +310,10 @@ type NavigationMenuContent = {
 
 const navigationMenuLinks: { key: NavigationMenuKey; label: string }[] = [
   { key: 'about', label: 'About Us' },
-  { key: 'treatment', label: 'Treatments' },
+  { key: 'treatment', label: 'Treatment' },
+  { key: 'laser', label: 'Laser Surgery' },
+  { key: 'hernia', label: 'Hernia' },
+  { key: 'gallbladder', label: 'Gallbladder' },
 ];
 
 const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
@@ -346,33 +349,38 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
   },
   treatment: {
     title: 'Treatments & surgical care',
-    description: 'Explore the areas of care available with Dr. Rahul Sinha.',
+    description: 'Browse surgical services and additional areas of care.',
     note: 'Treatment decisions follow an individual consultation and clinical assessment.',
     groups: [
       {
-        title: 'Hernia care',
-        items: [
-          { title: 'Hernia surgery', description: 'Current consultation information', href: '/hernia-surgery/' },
-          { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#inguinal-hernia' },
-          { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#ventral-hernia' },
-          { title: 'Types of hernia', description: 'Explore common hernia topics', href: '/types-of-hernia/' },
-          { title: 'Surgery instructions', description: 'Preparation and recovery information', href: '/pre-and-post-surgery-instructions-of-hernia-surgery/' },
-          { title: 'Hernia surgery costs', description: 'Discuss current pricing with the clinic', href: '/hernia-surgery-costs-in-delhi/' },
-        ],
-      },
-      {
-        title: 'Gallbladder care',
-        items: [
-          { title: 'Gallbladder surgery', description: 'Current consultation information', href: '/gallbladder-care/' },
-          { title: 'Laparoscopic cholecystectomy', description: 'Procedure information', href: '/laparoscopic-cholecystectomy/' },
-        ],
-      },
-      {
-        title: 'Laparoscopic & weight care',
+        title: 'Laparoscopic & abdominal care',
         items: [
           { title: 'Laparoscopic surgery', description: 'Current consultation information', href: '/laparoscopic-care/' },
+          { title: 'Laparoscopic surgery article', description: 'Original treatment page', href: '/laparoscopic-surgery/' },
           { title: 'Laparoscopic appendicectomy', description: 'Appendix procedure information', href: '/laparoscopic-appendectomy/' },
+          { title: 'Diagnostic laparoscopy', description: 'Procedure information', href: '/diagnostic-laparoscopy/' },
+          { title: 'GERD treatment', description: 'Treatment information', href: '/gerd-treatment/' },
+        ],
+      },
+      {
+        title: 'Bariatric care',
+        items: [
           { title: 'Bariatric surgery', description: 'Evaluation and ongoing support', href: '/bariatric-surgery/' },
+          { title: 'Weight loss surgery in Delhi', description: 'Treatment information', href: '/weight-loss-surgery-in-delhi/' },
+          { title: 'Bariatric surgery hospital', description: 'Hospital and treatment information', href: '/bariatric-weight-loss-surgery-hospital-in-delhi/' },
+          { title: 'Bariatric procedure', description: 'Procedure information', href: '/bariatric-procedure/' },
+          { title: 'FAQs about bariatric surgery', description: 'Common questions about treatment', href: '/faqs-about-bariatric-surgery/' },
+        ],
+      },
+      {
+        title: 'Bariatric procedures',
+        items: [
+          { title: 'Gastric banding surgery', description: 'Procedure information', href: '/gastric-banding-surgery/' },
+          { title: 'Gastric sleeve surgery', description: 'Procedure information', href: '/gastric-sleeve-surgery/' },
+          { title: 'Roux-en-Y gastric bypass', description: 'Procedure information', href: '/roux-en-y-gastric-bypass/' },
+          { title: 'Mini gastric bypass', description: 'Procedure information', href: '/mini-gastric-bypass-surgery-in-delhi/' },
+          { title: 'Revision bariatric surgery', description: 'Procedure information', href: '/revision-bariatric-surgery/' },
+          { title: 'Diabetic surgery', description: 'Treatment information', href: '/diabetic-surgery/' },
         ],
       },
       {
@@ -380,11 +388,77 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
         items: [
           { title: 'Proctology', description: 'Piles, fistula and fissure care', href: '/treatments/#proctology' },
           { title: 'Other procedures', description: 'Circumcision and breast surgery enquiries', href: '/treatments/#other-procedures' },
+          { title: 'Rectal prolapse', description: 'Treatment information', href: '/rectal-prolapse-surgeon/' },
+          { title: 'Excess sweating surgery', description: 'Treatment information', href: '/surgical-treatment-of-excess-sweating/' },
+          { title: 'Hyperhidrosis treatment', description: 'Treatment information', href: '/hyperhindrosis-surgeon/' },
+        ],
+      },
+    ],
+  },
+  laser: {
+    title: 'Laser surgery',
+    description: 'Explore laser-related treatment and procedure topics.',
+    note: 'Discuss suitability and current treatment options with the clinic.',
+    groups: [
+      {
+        title: 'Proctology',
+        items: [
           { title: 'Piles surgery', description: 'Procedure information', href: '/piles-surgery-and-there-treatment/' },
           { title: 'Anal fistula treatment', description: 'Procedure information', href: '/anal-fistula-treatment/' },
           { title: 'Anal fissure', description: 'Treatment information', href: '/anal-fissure/' },
+          { title: 'Anal fissure treatment in Delhi', description: 'Additional treatment information', href: '/anal-fissure-treatment-in-delhi/' },
+        ],
+      },
+      {
+        title: 'Related procedures',
+        items: [
           { title: 'Pilonidal sinus surgery', description: 'Procedure information', href: '/pilonidal-sinus-laser-surgery/' },
           { title: 'Circumcision surgery', description: 'Procedure information', href: '/zsr-circumcision-surgery/' },
+        ],
+      },
+    ],
+  },
+  hernia: {
+    title: 'Hernia care',
+    description: 'Explore hernia surgery and related information.',
+    note: 'Treatment decisions follow an individual consultation and clinical assessment.',
+    groups: [
+      {
+        title: 'Hernia surgery',
+        items: [
+          { title: 'Hernia surgery', description: 'Current consultation information', href: '/hernia-surgery/' },
+          { title: 'Hernia surgeon in Delhi', description: 'Original treatment page', href: '/hernia-surgeon-in-delhi/' },
+          { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#inguinal-hernia' },
+          { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#ventral-hernia' },
+        ],
+      },
+      {
+        title: 'Hernia information',
+        items: [
+          { title: 'Types of hernia', description: 'Explore common hernia topics', href: '/types-of-hernia/' },
+          { title: 'Types of hernia surgery', description: 'Surgery information', href: '/types-of-hernia-surgery/' },
+          { title: 'Surgery instructions', description: 'Preparation and recovery information', href: '/pre-and-post-surgery-instructions-of-hernia-surgery/' },
+          { title: 'Hernia surgery costs', description: 'Discuss current pricing with the clinic', href: '/hernia-surgery-costs-in-delhi/' },
+        ],
+      },
+    ],
+  },
+  gallbladder: {
+    title: 'Gallbladder care',
+    description: 'Explore gallbladder surgery information and related procedures.',
+    note: 'Discuss diagnosis, treatment options and recovery with the clinic.',
+    groups: [
+      {
+        title: 'Gallbladder care',
+        items: [
+          { title: 'Gallbladder surgery', description: 'Current consultation information', href: '/gallbladder-care/' },
+        ],
+      },
+      {
+        title: 'Procedure information',
+        items: [
+          { title: 'Gallbladder stone surgery', description: 'Treatment information', href: '/best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi/' },
+          { title: 'Laparoscopic cholecystectomy', description: 'Procedure information', href: '/laparoscopic-cholecystectomy/' },
         ],
       },
     ],
@@ -695,7 +769,15 @@ function PublicSite() {
             </nav>
           </div>
           {activeMenu && (
-            <section className="mega-menu-panel" id="site-mega-menu" aria-label={navigationMenus[activeMenu].title}>
+            <section
+              className={`mega-menu-panel${
+                activeMenu === 'treatment'
+                  ? ' mega-menu-panel-treatment'
+                  : activeMenu === 'about' ? '' : ' mega-menu-panel-submenu'
+              }`}
+              id="site-mega-menu"
+              aria-label={navigationMenus[activeMenu].title}
+            >
               <div className="mega-menu-header">
                 <div>
                   <h2>{navigationMenus[activeMenu].title}</h2>
@@ -711,7 +793,13 @@ function PublicSite() {
                 </button>
               </div>
 
-              <div className={activeMenu === 'about' ? 'mega-menu-grid mega-menu-grid-about' : 'mega-menu-grid'}>
+              <div className={`mega-menu-grid ${
+                activeMenu === 'about'
+                  ? 'mega-menu-grid-about'
+                  : activeMenu === 'treatment'
+                    ? 'mega-menu-grid-treatment'
+                    : 'mega-menu-grid-submenu'
+              }`}>
                 {navigationMenus[activeMenu].groups.map((group) => (
                   <section className="mega-menu-column" key={group.title}>
                     <h3>

@@ -296,6 +296,14 @@ select:focus-visible {
   transform: translateX(-50%);
 }
 
+.mega-menu-panel-treatment {
+  width: min(90vw, 1320px);
+}
+
+.mega-menu-panel-submenu {
+  width: min(76vw, 820px);
+}
+
 .mega-menu-header {
   padding-bottom: 15px;
   border-bottom: 1px solid #e8e8df;
@@ -349,6 +357,14 @@ select:focus-visible {
 
 .mega-menu-grid-about {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mega-menu-grid-submenu {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mega-menu-grid-treatment {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .mega-menu-column {
