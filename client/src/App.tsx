@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import {
   ArticleDirectoryPage,
-  LegacyContentBody,
   LegacyBlogPostPage,
   LegacyPage,
   LegacyTreatmentPage,
@@ -41,13 +40,11 @@ import {
 import {
   legacyArticles,
   legacyArticlesByPath,
-  legacyPagesBySlug,
   legacyPagesByPath,
   getLegacyTreatmentImage,
   isLegacyTreatment,
   legacyRoutesByPath,
   normalizeSitePath,
-  type WordPressContentEntry,
 } from './content/siteContent';
 import {
   isMainPageSlug,
@@ -239,13 +236,6 @@ const experience = [
   { value: '2', label: 'Max Healthcare locations' },
 ];
 
-const treatmentArchiveSlugs: Record<string, string> = {
-  'hernia-surgery': 'hernia-surgeon-in-delhi',
-  'gallbladder-care': 'best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi',
-  'laparoscopic-surgery': 'laparoscopic-surgery',
-  'bariatric-surgery': 'bariatric-weight-loss-surgery-hospital-in-delhi',
-};
-
 const patientStories = [
   {
     quote:
@@ -366,8 +356,8 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
       {
         title: 'Hernia surgery',
         items: [
-          { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/' },
-          { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/' },
+          { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#inguinal-hernia' },
+          { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#ventral-hernia' },
         ],
       },
       {
@@ -458,11 +448,6 @@ function PublicSite() {
     (service) => normalizeSitePath(service.publicPath) === currentPath
       || normalizeSitePath(service.publicPath) === legacyTargetPath,
   ) ?? null;
-  const canonicalArchiveEntry = activeTreatment
-    ? legacyPagesBySlug.get(treatmentArchiveSlugs[activeTreatment.slug]) ?? null
-    : null;
-  const treatmentArchiveEntry =
-    legacyContent?.type === 'page' ? legacyContent : canonicalArchiveEntry;
   const mainPageSlug = legacyContent && isMainPageSlug(legacyContent.slug) ? legacyContent.slug : null;
   const mainPage = mainPageSlug ? mainPages[mainPageSlug] : null;
   const isTreatmentDirectory = currentPath === '/treatments' || legacyTargetPath === '/treatments';
@@ -812,7 +797,6 @@ function PublicSite() {
         {activeTreatment && !isLegacyTreatmentPage ? (
           <TreatmentDetailPage
             service={activeTreatment}
-            archiveEntry={treatmentArchiveEntry}
           />
         ) : isTreatmentDirectory ? (
           <TreatmentDirectoryPage treatments={services} additionalAreas={additionalTreatmentAreas} />
@@ -1731,12 +1715,14 @@ function AreaOfCareSelect({
 
 function TreatmentDetailPage({
   service,
-  archiveEntry,
 }: {
   service: (typeof services)[number];
-  archiveEntry: WordPressContentEntry | null;
 }) {
   const relatedTreatments = services.filter((item) => item.slug !== service.slug).slice(0, 3);
+  const procedureAnchors: Partial<Record<string, string>> = {
+    'Inguinal hernia repair': 'inguinal-hernia',
+    'Umbilical and ventral hernia repair': 'ventral-hernia',
+  };
 
   return (
     <section className="treatment-page section-pad">
@@ -1772,11 +1758,6 @@ function TreatmentDetailPage({
             ]}
           />
           <div className="treatment-detail-main">
-            {archiveEntry && (
-              <section className="treatment-page-information" aria-label={`${service.title} information`}>
-                <LegacyContentBody entry={archiveEntry} />
-              </section>
-            )}
             <div className="treatment-focus" id="treatment-options">
               <div>
                 <span className="main-page-kicker">WHAT YOU CAN DISCUSS</span>
@@ -1784,7 +1765,12 @@ function TreatmentDetailPage({
               </div>
               <ul>
                 {service.procedures.map((procedure) => (
-                  <li key={procedure}><Check size={14} /> {procedure}</li>
+                  <li
+                    id={service.slug === 'hernia-surgery' ? procedureAnchors[procedure] : undefined}
+                    key={procedure}
+                  >
+                    <Check size={14} /> {procedure}
+                  </li>
                 ))}
               </ul>
             </div>
