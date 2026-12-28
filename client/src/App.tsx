@@ -288,7 +288,7 @@ const patientGuideFaqs = [
   },
 ];
 
-type NavigationMenuKey = 'about' | 'treatment' | 'laser' | 'hernia' | 'gallbladder';
+type NavigationMenuKey = 'about' | 'treatment';
 
 type NavigationMenuItem = {
   title: string;
@@ -310,10 +310,7 @@ type NavigationMenuContent = {
 
 const navigationMenuLinks: { key: NavigationMenuKey; label: string }[] = [
   { key: 'about', label: 'About Us' },
-  { key: 'treatment', label: 'Treatment' },
-  { key: 'laser', label: 'Laser Surgery' },
-  { key: 'hernia', label: 'Hernia' },
-  { key: 'gallbladder', label: 'Gallbladder' },
+  { key: 'treatment', label: 'Treatments' },
 ];
 
 const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
@@ -343,7 +340,6 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
           { title: 'How care works', description: 'What to expect during a consultation', href: '/#approach' },
           { title: 'Patient guide', description: 'Prepare for a visit with the clinic', href: '/#patient-guide' },
           { title: 'Patient stories', description: 'Experiences shared by patients', href: '/#stories' },
-          { title: 'Book a visit', description: 'Request an appointment with the clinic', href: '/appointment/' },
         ],
       },
     ],
@@ -354,79 +350,41 @@ const navigationMenus: Record<NavigationMenuKey, NavigationMenuContent> = {
     note: 'Treatment decisions follow an individual consultation and clinical assessment.',
     groups: [
       {
-        title: 'Hernia surgery',
+        title: 'Hernia care',
         items: [
+          { title: 'Hernia surgery', description: 'Current consultation information', href: '/hernia-surgery/' },
           { title: 'Inguinal hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#inguinal-hernia' },
           { title: 'Ventral hernia', description: 'Laparoscopic and open approaches', href: '/hernia-surgery/#ventral-hernia' },
+          { title: 'Types of hernia', description: 'Explore common hernia topics', href: '/types-of-hernia/' },
+          { title: 'Surgery instructions', description: 'Preparation and recovery information', href: '/pre-and-post-surgery-instructions-of-hernia-surgery/' },
+          { title: 'Hernia surgery costs', description: 'Discuss current pricing with the clinic', href: '/hernia-surgery-costs-in-delhi/' },
         ],
       },
       {
         title: 'Gallbladder care',
         items: [
-          { title: 'Laparoscopic cholecystectomy', description: 'Gallbladder surgery', href: '/gallbladder-care/' },
+          { title: 'Gallbladder surgery', description: 'Current consultation information', href: '/gallbladder-care/' },
+          { title: 'Laparoscopic cholecystectomy', description: 'Procedure information', href: '/laparoscopic-cholecystectomy/' },
         ],
       },
       {
-        title: 'Abdominal surgery',
+        title: 'Laparoscopic & weight care',
         items: [
-          { title: 'Laparoscopic appendicectomy', description: 'Appendix surgery', href: '/laparoscopic-care/' },
-          { title: 'Other abdominal surgeries', description: 'Laparoscopic and open approaches', href: '/laparoscopic-care/' },
+          { title: 'Laparoscopic surgery', description: 'Current consultation information', href: '/laparoscopic-care/' },
+          { title: 'Laparoscopic appendicectomy', description: 'Appendix procedure information', href: '/laparoscopic-appendectomy/' },
+          { title: 'Bariatric surgery', description: 'Evaluation and ongoing support', href: '/bariatric-surgery/' },
         ],
       },
       {
         title: 'Other surgical care',
         items: [
-          { title: 'Proctology', description: 'Stapler hemorrhoidectomy; laser piles, fistula and fissure procedures', href: '/treatments/#proctology' },
-          { title: 'Stapler circumcision', description: 'Circumcision surgery', href: '/treatments/#other-procedures' },
-          { title: 'Breast surgeries', description: 'Discuss with the clinic', href: '/treatments/#other-procedures' },
-          { title: 'Bariatric surgery', description: 'Evaluation and ongoing support', href: '/bariatric-surgery/' },
-        ],
-      },
-    ],
-  },
-  laser: {
-    title: 'Laser surgery',
-    description: 'Explore treatment information and related procedure topics.',
-    note: 'Discuss treatment questions and service availability with the clinic.',
-    groups: [
-      {
-        title: 'Laser procedures',
-        items: [
-          { title: 'Laser surgery overview', description: 'Treatment directory and current areas of care', href: '/laser-surgery/' },
-          { title: 'Piles surgery', description: 'Read about piles treatment options', href: '/piles-surgery-and-there-treatment/' },
-          { title: 'Anal fistula treatment', description: 'Explore anal fistula treatment information', href: '/anal-fistula-treatment/' },
-          { title: 'Pilonidal sinus surgery', description: 'Explore pilonidal sinus treatment information', href: '/pilonidal-sinus-laser-surgery/' },
-          { title: 'Circumcision surgery', description: 'Read about circumcision procedures', href: '/zsr-circumcision-surgery/' },
-        ],
-      },
-    ],
-  },
-  hernia: {
-    title: 'Hernia care',
-    description: 'Explore hernia surgery and the related pages from the previous site.',
-    note: 'Treatment decisions follow an individual consultation and clinical assessment.',
-    groups: [
-      {
-        title: 'Hernia information',
-        items: [
-          { title: 'Hernia surgery', description: 'Current consultation information', href: '/hernia-surgeon-in-delhi/' },
-          { title: 'Types of hernia', description: 'Explore common hernia topics', href: '/types-of-hernia/' },
-          { title: 'Surgery instructions', description: 'Review preparation and recovery information', href: '/pre-and-post-surgery-instructions-of-hernia-surgery/' },
-          { title: 'Hernia surgery costs', description: 'Discuss current pricing with the clinic', href: '/hernia-surgery-costs-in-delhi/' },
-        ],
-      },
-    ],
-  },
-  gallbladder: {
-    title: 'Gallbladder care',
-    description: 'Explore gallbladder surgery information and related procedures.',
-    note: 'Treatment decisions follow an individual consultation and clinical assessment.',
-    groups: [
-      {
-        title: 'Gallbladder procedures',
-        items: [
-          { title: 'Gallbladder surgery', description: 'Consultation information for gallbladder care', href: '/best-gallbladder-surgeon-for-gallbladder-stone-surgery-in-delhi/' },
-          { title: 'Laparoscopic cholecystectomy', description: 'Read about the gallbladder procedure', href: '/laparoscopic-cholecystectomy/' },
+          { title: 'Proctology', description: 'Piles, fistula and fissure care', href: '/treatments/#proctology' },
+          { title: 'Other procedures', description: 'Circumcision and breast surgery enquiries', href: '/treatments/#other-procedures' },
+          { title: 'Piles surgery', description: 'Procedure information', href: '/piles-surgery-and-there-treatment/' },
+          { title: 'Anal fistula treatment', description: 'Procedure information', href: '/anal-fistula-treatment/' },
+          { title: 'Anal fissure', description: 'Treatment information', href: '/anal-fissure/' },
+          { title: 'Pilonidal sinus surgery', description: 'Procedure information', href: '/pilonidal-sinus-laser-surgery/' },
+          { title: 'Circumcision surgery', description: 'Procedure information', href: '/zsr-circumcision-surgery/' },
         ],
       },
     ],
@@ -774,19 +732,13 @@ function PublicSite() {
 
               <div className="mega-menu-footer">
                 <p><Stethoscope size={16} /> {navigationMenus[activeMenu].note}</p>
-                <div>
-                  {(activeMenu === 'treatment' || activeMenu === 'laser') && (
+                {activeMenu === 'treatment' && (
+                  <div>
                     <a className="mega-menu-profile" href="/treatments/" onClick={closeMenu}>
                       View all treatments <ArrowRight size={14} />
                     </a>
-                  )}
-                  <a className="mega-menu-profile" href="/#about" onClick={closeMenu}>
-                    View Dr. Sinha’s profile <ArrowRight size={14} />
-                  </a>
-                  <a className="mega-menu-cta" href="/appointment/" onClick={closeMenu}>
-                    <CalendarDays size={15} /> Book a consultation <ArrowRight size={14} />
-                  </a>
-                </div>
+                  </div>
+                )}
               </div>
             </section>
           )}
